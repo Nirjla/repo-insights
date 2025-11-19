@@ -1,0 +1,7 @@
+{
+	"dependencies": {
+		"bullmq": "^5.63.0",
+		"ioredis": "^5.8.2",
+		"socket.io": "^4.8.1"
+	}
+}
