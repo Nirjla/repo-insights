@@ -31,6 +31,29 @@ describe('fetchJson', () => {
   });
 });
 
+describe('fetchJson with a broken body', () => {
+  it('retries a 200 whose body is not JSON, then succeeds', async () => {
+    const bodies = ['<html>gateway</html>', '{"ok":true}'];
+    const f = (async () => new Response(bodies.shift(), { status: 200 })) as typeof fetch;
+    await expect(fetchJson('https://x.test/a', {}, { fetch: f, ...fast })).resolves.toEqual({ ok: true });
+  });
+
+  it('gives up with an HttpError naming the host', async () => {
+    const f = (async () => new Response('<html>', { status: 200 })) as typeof fetch;
+    const err = await fetchJson('https://x.test/a', {}, { fetch: f, retries: 1, ...fast }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(HttpError);
+    expect((err as Error).message).toBe('x.test sent a response that is not valid JSON');
+  });
+
+  it('names a body that fails to download as a read failure, not bad JSON', async () => {
+    const body = new ReadableStream({ start(c) { c.error(new Error('socket hang up')); } });
+    const f = (async () => new Response(body, { status: 200 })) as typeof fetch;
+    const err = await fetchJson('https://x.test/a', {}, { fetch: f, retries: 0, ...fast }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(HttpError);
+    expect((err as Error).message).toBe('Could not read the response from x.test: socket hang up');
+  });
+});
+
 describe('limit', () => {
   it('never runs more than n tasks at once', async () => {
     const run = limit(2);

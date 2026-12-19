@@ -1,4 +1,4 @@
-import { readFile, stat } from 'node:fs/promises';
+import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import semver from 'semver';
 import type { Manager, ManifestDeps, ParsedLockfile, ResolvedPackage } from './types.js';
@@ -64,8 +64,11 @@ export async function loadProject(dir: string): Promise<Project> {
   }
 
   const present = new Set(parsed.packages.flatMap((p) => (p.alias ? [p.name, p.alias] : [p.name])));
-  for (const name of [...Object.keys(manifest.prod), ...Object.keys(manifest.dev)]) {
-    if (!present.has(name)) warnings.push(`"${name}" is in package.json but not in ${chosen.file}; run install`);
+  const own = await workspaceNames(dir, pkg.workspaces);
+  for (const [name, spec] of [...Object.entries(manifest.prod), ...Object.entries(manifest.dev)]) {
+    // yarn leaves workspace and linked packages out of yarn.lock, so their absence is not a sign of a stale install.
+    if (present.has(name) || own.has(name) || (chosen.manager === 'yarn' && LOCAL_SPEC.test(spec))) continue;
+    warnings.push(`"${name}" is in package.json but not in ${chosen.file}; run install`);
   }
 
   return { dir, manager: chosen.manager, lockfile: chosen.file, manifest, packages: parsed.packages, warnings };
@@ -76,6 +79,42 @@ interface PackageJson {
   optionalDependencies?: Record<string, string>;
   devDependencies?: Record<string, string>;
   packageManager?: unknown;
+  workspaces?: unknown;
+}
+
+const LOCAL_SPEC = /^(workspace|link|file|portal):/;
+
+/**
+ * Names of the packages matched by package.json `workspaces` (array or `{ packages }` form).
+ * Understands `dir` and `dir/*` patterns; other globs fall back to the usual warning.
+ */
+async function workspaceNames(root: string, workspaces: unknown): Promise<Set<string>> {
+  const patterns = Array.isArray(workspaces)
+    ? workspaces
+    : Array.isArray((workspaces as { packages?: unknown } | undefined)?.packages)
+      ? (workspaces as { packages: unknown[] }).packages
+      : [];
+  const dirs: string[] = [];
+  for (const raw of patterns) {
+    if (typeof raw !== 'string' || raw.startsWith('!')) continue;
+    // Normalise `packages\*`, `./packages/*/` and `packages/**` (one level deep) to `packages/*`.
+    const pattern = raw.replaceAll('\\', '/').replace(/^\.\//, '').replace(/\/+$/, '').replace(/\/\*\*$/, '/*');
+    if (pattern.endsWith('/*')) {
+      const base = join(root, pattern.slice(0, -2));
+      const entries = await readdir(base, { withFileTypes: true }).catch(() => []);
+      dirs.push(...entries.filter((e) => e.isDirectory()).map((e) => join(base, e.name)));
+    } else if (!pattern.includes('*')) {
+      dirs.push(join(root, pattern));
+    }
+  }
+  const names = await Promise.all(
+    dirs.map((d) =>
+      readFile(join(d, 'package.json'), 'utf8')
+        .then((text) => (JSON.parse(text) as { name?: unknown }).name)
+        .catch(() => undefined),
+    ),
+  );
+  return new Set(names.filter((n): n is string => typeof n === 'string'));
 }
 
 async function readPackageJson(dir: string): Promise<PackageJson> {

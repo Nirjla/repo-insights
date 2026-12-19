@@ -18,4 +18,28 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
-      - run: pnpm build
+      # tsup 9 needs Node 22+ to run; the CLI it builds targets Node 20, so build on 22 and run the bundle on both.
+      - if: matrix.node != 20
+        run: pnpm build
+      - if: matrix.node != 20
+        uses: actions/upload-artifact@v4
+        with:
+          name: cli-dist
+          path: packages/cli/dist
+  cli-on-node-20:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --prod
+      - uses: actions/download-artifact@v4
+        with:
+          name: cli-dist
+          path: packages/cli/dist
+      - run: node packages/cli/dist/bin.js --help
+      - run: node packages/cli/dist/bin.js packages/core/test/fixtures/npm/v3 --no-outdated || test $? -eq 1

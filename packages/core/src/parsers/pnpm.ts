@@ -134,7 +134,10 @@ export function parsePnpmLockfile(text: string, manifest: ManifestDeps): ParsedL
     Object.entries(deps ?? {}).flatMap(([n, spec]) => {
       const ref = refOf(spec);
       if (ref.startsWith('link:')) {
-        workspaces.push({ name: n, version: ref, direct: true, dev, source: 'workspace' });
+        // link:packages/app is a workspace of this project; link:../other is a directory outside it.
+        const target = ref.slice('link:'.length);
+        const outside = target.startsWith('../') || target.startsWith('/') || /^[A-Za-z]:/.test(target);
+        workspaces.push({ name: n, version: ref, direct: true, dev, source: outside ? 'link' : 'workspace' });
         return [];
       }
       const target = resolve(n, ref);

@@ -1,0 +1,1 @@
+{"name":"root","version":"1.0.0","lockfileVersion":3,"requires":true,"packages":{"":{"name":"root","version":"1.0.0","dependencies":{"foo":"file:../foo"}},"../foo":{"name":"foo","version":"2.0.0"},"node_modules/foo":{"resolved":"../foo","link":true}}}

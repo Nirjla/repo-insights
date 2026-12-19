@@ -60,3 +60,10 @@ describe('parseNpmLockfile v1', () => {
     expect(find(pkgs, 'string-width')).toMatchObject({ alias: 'string-width-cjs', version: '4.2.3' });
   });
 });
+
+describe('parseNpmLockfile local directories', () => {
+  it('labels a file: dependency outside the project as file, not workspace', () => {
+    const { packages } = parseNpmLockfile(fixture('npm/file-dep.json'), { prod: { foo: 'file:../foo' }, dev: {} });
+    expect(find(packages, 'foo')).toMatchObject({ version: '2.0.0', source: 'file' });
+  });
+});

@@ -134,3 +134,10 @@ describe('parsePnpmLockfile v9 workspaces', () => {
     expect(find(pkgs, 'vitest')).toMatchObject({ dev: true, direct: true });
   });
 });
+
+describe('parsePnpmLockfile link: dependencies', () => {
+  it('labels a link: outside the project as link, not workspace', () => {
+    const { packages } = parsePnpmLockfile(fixture('pnpm/link-outside.yaml'), { prod: { bar: 'link:../bar' }, dev: {} });
+    expect(find(packages, 'bar')).toMatchObject({ source: 'link' });
+  });
+});

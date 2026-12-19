@@ -42,14 +42,12 @@ describe('scan', () => {
     expect(report.score.score).toBe(100 - report.score.deductions.reduce((s, d) => s + d.points, 0));
   });
 
-  it('lists non-registry packages as unchecked', async () => {
+  it('lists non-registry packages as unchecked, but not the project\'s own workspaces', async () => {
     const report = await scan(dir, { fetch: world(), ...fast });
     expect(report.unchecked).toEqual(
-      expect.arrayContaining([
-        { name: 'my-git-dep', version: '1.0.0', reason: 'not from the npm registry' },
-        { name: 'app', version: '0.0.1', reason: 'not from the npm registry' },
-      ]),
+      expect.arrayContaining([{ name: 'my-git-dep', version: '1.0.0', reason: 'not from the npm registry' }]),
     );
+    expect(report.unchecked.map((u) => u.name)).not.toContain('app');
     expect(report.summary.unchecked).toBe(report.unchecked.length);
   });
 
@@ -75,5 +73,17 @@ describe('scan', () => {
       return new Response('{}');
     }) as typeof fetch;
     await expect(scan(dir, { fetch: down, ...fast })).rejects.toBeInstanceOf(HttpError);
+  });
+});
+
+describe('scan with local directories', () => {
+  it('still lists file: and link: packages from outside the project as unchecked', async () => {
+    const { mkdtempSync, writeFileSync, copyFileSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const d = mkdtempSync(join(tmpdir(), 'node-checkup-'));
+    writeFileSync(join(d, 'package.json'), JSON.stringify({ name: 'root', dependencies: { foo: 'file:../foo' } }));
+    copyFileSync(join(FIXTURES, 'npm/file-dep.json'), join(d, 'package-lock.json'));
+    const report = await scan(d, { fetch: world(), outdated: false, ...fast });
+    expect(report.unchecked).toEqual([{ name: 'foo', version: '2.0.0', reason: 'not from the npm registry' }]);
   });
 });
