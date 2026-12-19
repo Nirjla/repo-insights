@@ -1,0 +1,106 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    dependencies:
+      '@babel/core':
+        specifier: ^7.24.0
+        version: 7.24.0(supports-color@8.1.1)
+      app:
+        specifier: workspace:*
+        version: link:packages/app
+      debug:
+        specifier: ^4.3.0
+        version: 4.3.4
+      express:
+        specifier: ^4.18.0
+        version: 4.18.2
+      my-git-dep:
+        specifier: github:user/my-git-dep#abc123
+        version: https://codeload.github.com/user/my-git-dep/tar.gz/abc123
+    devDependencies:
+      vitest:
+        specifier: ^1.0.0
+        version: 1.2.0
+
+packages:
+
+  '@babel/core@7.24.0':
+    resolution: {integrity: sha512-aaaa}
+    engines: {node: '>=6.9.0'}
+
+  debug@2.6.9:
+    resolution: {integrity: sha512-bbbb}
+
+  debug@4.3.4:
+    resolution: {integrity: sha512-cccc}
+    peerDependencies:
+      supports-color: '*'
+    peerDependenciesMeta:
+      supports-color:
+        optional: true
+
+  express@4.18.2:
+    resolution: {integrity: sha512-dddd}
+
+  ms@2.0.0:
+    resolution: {integrity: sha512-eeee}
+
+  ms@2.1.2:
+    resolution: {integrity: sha512-ffff}
+
+  my-git-dep@https://codeload.github.com/user/my-git-dep/tar.gz/abc123:
+    resolution: {tarball: https://codeload.github.com/user/my-git-dep/tar.gz/abc123}
+    version: 1.0.0
+
+  supports-color@8.1.1:
+    resolution: {integrity: sha512-gggg}
+
+  tinypool@0.8.0:
+    resolution: {integrity: sha512-hhhh}
+
+  vitest@1.2.0:
+    resolution: {integrity: sha512-iiii}
+
+snapshots:
+
+  '@babel/core@7.24.0(supports-color@8.1.1)':
+    dependencies:
+      debug: 4.3.4(supports-color@8.1.1)
+
+  debug@2.6.9:
+    dependencies:
+      ms: 2.0.0
+
+  debug@4.3.4: 
+    dependencies:
+      ms: 2.1.2
+
+  debug@4.3.4(supports-color@8.1.1):
+    dependencies:
+      ms: 2.1.2
+    optionalDependencies:
+      supports-color: 8.1.1
+
+  express@4.18.2: {}
+
+  ms@2.0.0: {}
+
+  ms@2.1.2: {}
+
+  my-git-dep@https://codeload.github.com/user/my-git-dep/tar.gz/abc123: {}
+
+  supports-color@8.1.1: {}
+
+  tinypool@0.8.0:
+    dependencies:
+      debug: 2.6.9
+
+  vitest@1.2.0:
+    dependencies:
+      tinypool: 0.8.0
