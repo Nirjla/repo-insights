@@ -59,7 +59,8 @@ export async function scan(dir: string, opts: ScanOptions = {}): Promise<Report>
   const unchecked: Unchecked[] = [];
   for (const p of packages) {
     const key = `${p.name}@${p.version}`;
-    if (p.source === 'registry' || seen.has(key)) continue;
+    // The project's own workspace packages are its code, not dependencies to check.
+    if (p.source === 'registry' || p.source === 'workspace' || seen.has(key)) continue;
     seen.add(key);
     unchecked.push({ name: p.name, version: p.version, reason: 'not from the npm registry' });
   }

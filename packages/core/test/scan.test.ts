@@ -42,14 +42,12 @@ describe('scan', () => {
     expect(report.score.score).toBe(100 - report.score.deductions.reduce((s, d) => s + d.points, 0));
   });
 
-  it('lists non-registry packages as unchecked', async () => {
+  it('lists non-registry packages as unchecked, but not the project\'s own workspaces', async () => {
     const report = await scan(dir, { fetch: world(), ...fast });
     expect(report.unchecked).toEqual(
-      expect.arrayContaining([
-        { name: 'my-git-dep', version: '1.0.0', reason: 'not from the npm registry' },
-        { name: 'app', version: '0.0.1', reason: 'not from the npm registry' },
-      ]),
+      expect.arrayContaining([{ name: 'my-git-dep', version: '1.0.0', reason: 'not from the npm registry' }]),
     );
+    expect(report.unchecked.map((u) => u.name)).not.toContain('app');
     expect(report.summary.unchecked).toBe(report.unchecked.length);
   });
 

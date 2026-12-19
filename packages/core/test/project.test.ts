@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -80,6 +80,32 @@ describe('loadProject', () => {
     const project = await loadProject(dir);
     expect(project.warnings).toContain('"left-pad" is in package.json but not in package-lock.json; run install');
     expect(project.warnings.filter((w) => w.includes('express'))).toEqual([]);
+  });
+
+  it('does not warn about the project\'s own workspaces or local specs', async () => {
+    const dir = tempDir('yarn/v1');
+    const { mkdirSync } = await import('node:fs');
+    mkdirSync(join(dir, 'packages', 'app'), { recursive: true });
+    writeFileSync(join(dir, 'packages', 'app', 'package.json'), JSON.stringify({ name: '@me/app', version: '1.0.0' }));
+    const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
+    pkg.workspaces = ['packages/*'];
+    pkg.dependencies = { ...pkg.dependencies, '@me/app': '1.0.0', 'local-thing': 'file:../thing', 'ws-thing': 'workspace:*' };
+    writeFileSync(join(dir, 'package.json'), JSON.stringify(pkg));
+    const project = await loadProject(dir);
+    expect(project.warnings.filter((w) => w.includes('run install'))).toEqual([]);
+  });
+
+  it('reads the object form of workspaces too', async () => {
+    const dir = tempDir('yarn/v1');
+    const { mkdirSync } = await import('node:fs');
+    mkdirSync(join(dir, 'tools', 'cli'), { recursive: true });
+    writeFileSync(join(dir, 'tools', 'cli', 'package.json'), JSON.stringify({ name: 'my-cli' }));
+    const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
+    pkg.workspaces = { packages: ['tools/cli'] };
+    pkg.dependencies = { ...pkg.dependencies, 'my-cli': '*' };
+    writeFileSync(join(dir, 'package.json'), JSON.stringify(pkg));
+    const project = await loadProject(dir);
+    expect(project.warnings.filter((w) => w.includes('my-cli'))).toEqual([]);
   });
 
   it('reports a malformed lockfile by name', async () => {

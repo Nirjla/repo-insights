@@ -23,7 +23,7 @@ Score breakdown
   -30  2 critical vulnerabilities
 ```
 
-- **Vulnerabilities** from [OSV](https://osv.dev), with the severity from the GitHub advisory (or computed from its CVSS score), the version that fixes it, and whether it comes from a dev or transitive dependency. If an advisory has no rating, it says `unknown` instead of guessing.
+- **Vulnerabilities** from [OSV](https://osv.dev), with the severity from the GitHub advisory (or computed from its CVSS score), the version that fixes it, and whether it comes from a dev or transitive dependency. If an advisory has no rating, it says `unknown` instead of guessing. That includes advisories rated only with CVSS v4, which node-checkup does not score yet. For `--fail-on`, `unknown` counts as `moderate`.
 - **Outdated** direct dependencies, with the update type (major, minor, patch) and the newest version your range allows.
 - **Deprecated** versions you have installed.
 - **Not checked**: git, file and workspace packages, and packages the npm registry doesn't have (for example private ones).

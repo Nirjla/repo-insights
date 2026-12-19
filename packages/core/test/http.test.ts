@@ -31,6 +31,21 @@ describe('fetchJson', () => {
   });
 });
 
+describe('fetchJson with a broken body', () => {
+  it('retries a 200 whose body is not JSON, then succeeds', async () => {
+    const bodies = ['<html>gateway</html>', '{"ok":true}'];
+    const f = (async () => new Response(bodies.shift(), { status: 200 })) as typeof fetch;
+    await expect(fetchJson('https://x.test/a', {}, { fetch: f, ...fast })).resolves.toEqual({ ok: true });
+  });
+
+  it('gives up with an HttpError naming the host', async () => {
+    const f = (async () => new Response('<html>', { status: 200 })) as typeof fetch;
+    const err = await fetchJson('https://x.test/a', {}, { fetch: f, retries: 1, ...fast }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(HttpError);
+    expect((err as Error).message).toBe('x.test sent a response that is not valid JSON');
+  });
+});
+
 describe('limit', () => {
   it('never runs more than n tasks at once', async () => {
     const run = limit(2);

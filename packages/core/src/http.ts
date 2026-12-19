@@ -41,7 +41,15 @@ export async function fetchJson<T>(url: string, init: RequestInit, opts: HttpOpt
       lastError = new HttpError(`Could not reach ${host}: ${(err as Error).message}${proxyHint()}`);
       continue;
     }
-    if (res.ok) return (await res.json()) as T;
+    if (res.ok) {
+      try {
+        return (await res.json()) as T;
+      } catch {
+        // A proxy or captive portal can answer 200 with an HTML page; treat it like a server error.
+        lastError = new HttpError(`${host} sent a response that is not valid JSON`, res.status);
+        continue;
+      }
+    }
     lastError = new HttpError(`${host} responded with HTTP ${res.status}`, res.status);
     if (res.status !== 429 && res.status < 500) throw lastError;
   }
