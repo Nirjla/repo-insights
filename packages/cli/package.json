@@ -1,0 +1,48 @@
+{
+  "name": "node-checkup",
+  "version": "0.1.0",
+  "description": "Check a Node.js project's dependencies: vulnerabilities, outdated and deprecated packages, and an explainable health score.",
+  "keywords": [
+    "security",
+    "vulnerabilities",
+    "audit",
+    "dependencies",
+    "outdated",
+    "osv",
+    "lockfile",
+    "npm",
+    "yarn",
+    "pnpm",
+    "cli"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Nirjla/repo-insights.git",
+    "directory": "packages/cli"
+  },
+  "type": "module",
+  "bin": {
+    "node-checkup": "dist/bin.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsup"
+  },
+  "dependencies": {
+    "@yarnpkg/lockfile": "^1.1.0",
+    "picocolors": "^1.1.1",
+    "semver": "^7.8.6",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@node-checkup/core": "workspace:*",
+    "tsup": "^8.3.0"
+  }
+}
