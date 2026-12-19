@@ -82,6 +82,8 @@ node-checkup sends only package names and versions, to `api.osv.dev` (vulnerabil
 
 Node.js 20 or newer.
 
+Behind a proxy? Node's built-in `fetch` ignores `HTTPS_PROXY` unless you run with `NODE_USE_ENV_PROXY=1` (Node 22.21 or newer).
+
 ## Development
 
 ```sh

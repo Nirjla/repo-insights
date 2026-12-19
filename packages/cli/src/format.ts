@@ -26,7 +26,7 @@ export function formatReport(report: Report, opts: { color: boolean }): string {
       const fix = v.fixedVersion ? `fixed in ${v.fixedVersion}` : 'no fix yet';
       const tags = [v.dev ? 'dev' : null, v.direct ? null : 'transitive'].filter(Boolean);
       const tail = tags.length > 0 ? c.dim(`  (${tags.join(', ')})`) : '';
-      lines.push(`  ${sev[v.severity](v.severity.padEnd(10))}${v.packageName} ${v.installedVersion} → ${fix}  ${c.dim(v.id)}  ${v.summary}${tail}`);
+      lines.push(`  ${sev[v.severity](v.severity.padEnd(10))}${label(v.packageName, v.alias)} ${v.installedVersion} → ${fix}  ${c.dim(v.id)}  ${v.summary}${tail}`);
     }
   }
 
@@ -34,13 +34,13 @@ export function formatReport(report: Report, opts: { color: boolean }): string {
     section('Outdated');
     for (const o of report.outdated) {
       const wanted = o.wanted && o.wanted !== o.latest && o.wanted !== o.installed ? c.dim(`  (${o.wanted} fits your range)`) : '';
-      lines.push(`  ${o.name} ${o.installed} → ${o.latest} (${o.updateType})${o.dev ? c.dim(' dev') : ''}${wanted}`);
+      lines.push(`  ${label(o.name, o.alias)} ${o.installed} → ${o.latest} (${o.updateType})${o.dev ? c.dim(' dev') : ''}${wanted}`);
     }
   }
 
   if (report.deprecated.length > 0) {
     section('Deprecated');
-    for (const d of report.deprecated) lines.push(`  ${d.name} ${d.version}: ${d.message}`);
+    for (const d of report.deprecated) lines.push(`  ${label(d.name, d.alias)} ${d.version}: ${d.message}`);
   }
 
   if (report.unchecked.length > 0) {
@@ -59,4 +59,9 @@ export function formatReport(report: Report, opts: { color: boolean }): string {
   }
 
   return `${lines.join('\n')}\n`;
+}
+
+/** "foo (lodash)" for an npm alias, else the plain name. */
+function label(name: string, alias?: string): string {
+  return alias ? `${alias} (${name})` : name;
 }

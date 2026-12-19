@@ -1,5 +1,5 @@
 import type { ManifestDeps, ParsedLockfile, ResolvedPackage } from '../types.js';
-import { parseNpmAlias, sourceOf } from './source.js';
+import { parseNpmAlias, sourceOf, sourceOfResolved } from './source.js';
 
 interface V3Entry {
   name?: string;
@@ -51,12 +51,19 @@ function fromPackages(entries: Record<string, V3Entry>, isDirect: (name: string)
       version: entry.version ?? '',
       direct: path === `node_modules/${pathName}` && isDirect(pathName),
       dev: entry.dev === true,
-      source: sourceOf(entry.resolved) === 'registry' ? sourceOf(entry.version) : sourceOf(entry.resolved),
+      source: entry.resolved ? sourceOfResolved(entry.resolved) : sourceOf(entry.version),
     };
     if (name !== pathName) pkg.alias = pathName;
     out.push(pkg);
   }
   return out;
+}
+
+function v1Source(entry: V1Entry): ResolvedPackage['source'] {
+  const fromVersion = sourceOf(entry.version);
+  if (fromVersion !== 'registry') return fromVersion;
+  if (/^https?:\/\//.test(entry.version)) return sourceOfResolved(entry.version);
+  return entry.resolved ? sourceOfResolved(entry.resolved) : 'registry';
 }
 
 function fromDependencies(deps: Record<string, V1Entry>, isDirect: (name: string) => boolean): ResolvedPackage[] {
@@ -69,7 +76,7 @@ function fromDependencies(deps: Record<string, V1Entry>, isDirect: (name: string
         version: alias?.version ?? entry.version,
         direct: top && isDirect(key),
         dev: entry.dev === true,
-        source: sourceOf(entry.version),
+        source: v1Source(entry),
       };
       if (alias) pkg.alias = key;
       out.push(pkg);

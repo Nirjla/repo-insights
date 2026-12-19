@@ -2,13 +2,15 @@ import { createRequire } from 'node:module';
 import { parse as parseYaml } from 'yaml';
 import type { ManifestDeps, ParsedLockfile, ResolvedPackage, Source } from '../types.js';
 import { markDev } from './graph.js';
-import { sourceOf } from './source.js';
+import { parseNpmAlias, sourceOf, sourceOfResolved } from './source.js';
 
 // @yarnpkg/lockfile is a CJS bundle whose default export differs between loaders; require it directly.
 const lockfile = createRequire(import.meta.url)('@yarnpkg/lockfile') as typeof import('@yarnpkg/lockfile');
 
 interface Entry {
   name: string;
+  /** The package.json name when it differs from the real one. */
+  alias?: string;
   version: string;
   source: Source;
   deps: Record<string, string>;
@@ -32,13 +34,15 @@ function readV1(text: string): { index: Map<string, Entry>; lockfileVersion: str
   if (parsed.type !== 'success') throw new Error('yarn.lock has merge conflicts');
   const index = new Map<string, Entry>();
   for (const [descriptor, raw] of Object.entries(parsed.object as unknown as Record<string, Record<string, unknown>>)) {
-    const { name, range } = splitDescriptor(descriptor);
+    const { name: descriptorName, range } = splitDescriptor(descriptor);
+    const alias = parseNpmAlias(range);
     const fromRange = sourceOf(range);
     const resolved = typeof raw.resolved === 'string' ? raw.resolved : undefined;
     index.set(descriptor, {
-      name,
+      name: alias?.name ?? descriptorName,
+      ...(alias ? { alias: descriptorName } : {}),
       version: String(raw.version),
-      source: fromRange !== 'registry' ? fromRange : sourceOf(resolved),
+      source: fromRange !== 'registry' ? fromRange : sourceOfResolved(resolved),
       deps: { ...(raw.dependencies as object), ...(raw.optionalDependencies as object) } as Record<string, string>,
     });
   }
@@ -53,8 +57,13 @@ function readBerry(text: string): { index: Map<string, Entry>; lockfileVersion: 
     const resolution = String(raw.resolution ?? '');
     const { name, range: protocol } = splitDescriptor(resolution);
     if (protocol === 'workspace:.') continue; // the root project itself
+    const descriptorName = key
+      .split(/,\s*/)
+      .map((d) => splitDescriptor(d).name)
+      .find((n) => n !== name);
     const entry: Entry = {
       name,
+      ...(descriptorName ? { alias: descriptorName } : {}),
       version: String(raw.version),
       source: berrySource(protocol),
       deps: { ...(raw.dependencies as object), ...(raw.optionalDependencies as object) } as Record<string, string>,
@@ -106,6 +115,7 @@ function toPackages(index: Map<string, Entry>, manifest: ManifestDeps, isBerry: 
 
   return [...unique.entries()].map(([key, e]) => ({
     name: e.name,
+    ...(e.alias ? { alias: e.alias } : {}),
     version: e.version,
     direct: direct.has(key),
     dev: dev.has(key),

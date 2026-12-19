@@ -13,6 +13,8 @@ export interface Vulnerability {
   severity: Severity;
   url: string;
   packageName: string;
+  /** The package.json name when it differs from packageName (npm alias). */
+  alias?: string;
   installedVersion: string;
   fixedVersion: string | null;
   direct: boolean;
@@ -75,6 +77,7 @@ export async function findVulnerabilities(pkgs: ResolvedPackage[], opts: HttpOpt
         severity: severityOf(record),
         url: `https://osv.dev/vulnerability/${id}`,
         packageName: p.name,
+        ...(p.alias ? { alias: p.alias } : {}),
         installedVersion: p.version,
         fixedVersion: fixedVersionFor(record, p.name, p.version),
         direct: p.direct,
@@ -124,6 +127,8 @@ const GITHUB_SEVERITY: Record<string, Severity> = {
 function severityOf(record: OsvRecord): Severity {
   const fromGithub = GITHUB_SEVERITY[record.database_specific?.severity?.toUpperCase() ?? ''];
   if (fromGithub) return fromGithub;
+  // OSV's malicious-package records rarely carry a rating; installing one is as bad as it gets.
+  if (record.id.startsWith('MAL-')) return 'critical';
   for (const s of record.severity ?? []) {
     if (s.type !== 'CVSS_V3') continue;
     const score = cvss3BaseScore(s.score);

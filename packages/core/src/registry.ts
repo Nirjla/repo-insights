@@ -7,6 +7,7 @@ const REGISTRY = 'https://registry.npmjs.org';
 
 export interface OutdatedDep {
   name: string;
+  alias?: string;
   installed: string;
   wanted: string | null;
   latest: string;
@@ -15,6 +16,7 @@ export interface OutdatedDep {
 }
 export interface DeprecatedDep {
   name: string;
+  alias?: string;
   version: string;
   message: string;
 }
@@ -69,7 +71,8 @@ export async function checkRegistry(
         }
 
         const message = doc.versions?.[p.version]?.deprecated;
-        if (message) deprecated.push({ name: p.name, version: p.version, message });
+        const alias = p.alias ? { alias: p.alias } : {};
+        if (message) deprecated.push({ name: p.name, ...alias, version: p.version, message });
 
         const latest = doc['dist-tags']?.latest;
         if (!latest || !semver.valid(latest) || !semver.valid(p.version) || !semver.gt(latest, p.version)) return;
@@ -79,6 +82,7 @@ export async function checkRegistry(
         const diff = semver.diff(p.version, latest);
         outdated.push({
           name: p.name,
+          ...alias,
           installed: p.version,
           wanted,
           latest,

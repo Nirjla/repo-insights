@@ -12,6 +12,19 @@ export function sourceOf(spec: string | undefined): Source {
   return 'registry';
 }
 
+const GIT_HOSTS = new Set(['codeload.github.com', 'github.com', 'gitlab.com', 'bitbucket.org']);
+
+/**
+ * Classifies a lockfile "resolved" value. Registry-style tarball paths ("/<name>/-/<file>.tgz")
+ * count as registry on any host, so npm mirrors keep working; other tarball URLs are "other".
+ */
+export function sourceOfResolved(resolved: string | undefined): Source {
+  if (!resolved || !/^https?:\/\//.test(resolved)) return sourceOf(resolved);
+  const url = new URL(resolved);
+  if (GIT_HOSTS.has(url.hostname)) return 'git';
+  return /\/-\/[^/]+\.tgz$/.test(url.pathname) ? 'registry' : 'other';
+}
+
 /** Parses "npm:real-name@1.2.3" into its parts, or returns null. */
 export function parseNpmAlias(spec: string): { name: string; version: string } | null {
   if (!spec.startsWith('npm:')) return null;

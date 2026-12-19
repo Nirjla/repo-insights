@@ -129,6 +129,7 @@ export function parsePnpmLockfile(text: string, manifest: ManifestDeps): ParsedL
   const importer: Importer = lock.importers?.['.'] ?? lock;
   const refOf = (spec: string | { version: string }) => (typeof spec === 'string' ? spec : spec.version);
   const workspaces: ResolvedPackage[] = [];
+  const aliases = new Map<string, string>(); // canonical -> package.json name
   const rootsOf = (deps: DepMap | undefined, dev: boolean) =>
     Object.entries(deps ?? {}).flatMap(([n, spec]) => {
       const ref = refOf(spec);
@@ -137,6 +138,7 @@ export function parsePnpmLockfile(text: string, manifest: ManifestDeps): ParsedL
         return [];
       }
       const target = resolve(n, ref);
+      if (target && infos.get(target)?.name !== n) aliases.set(target, n);
       return target ? [target] : [];
     });
   const prodRoots = [...rootsOf(importer.dependencies, false), ...rootsOf(importer.optionalDependencies, false)];
@@ -146,6 +148,7 @@ export function parsePnpmLockfile(text: string, manifest: ManifestDeps): ParsedL
 
   const packages: ResolvedPackage[] = [...infos.entries()].map(([canonical, info]) => ({
     name: info.name,
+    ...(aliases.has(canonical) ? { alias: aliases.get(canonical)! } : {}),
     version: info.version,
     direct: direct.has(canonical),
     dev: devOnly ? devOnly.has(canonical) : info.devFlag,
