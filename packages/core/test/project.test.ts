@@ -108,6 +108,27 @@ describe('loadProject', () => {
     expect(project.warnings.filter((w) => w.includes('my-cli'))).toEqual([]);
   });
 
+
+  it.each(['packages/*/', 'packages/**', 'packages\\*', './packages/*'])('understands the workspace pattern %s', async (pattern) => {
+    const dir = tempDir('yarn/v1');
+    const { mkdirSync } = await import('node:fs');
+    mkdirSync(join(dir, 'packages', 'app'), { recursive: true });
+    writeFileSync(join(dir, 'packages', 'app', 'package.json'), JSON.stringify({ name: '@me/app' }));
+    const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
+    pkg.workspaces = [pattern];
+    pkg.dependencies = { ...pkg.dependencies, '@me/app': '*' };
+    writeFileSync(join(dir, 'package.json'), JSON.stringify(pkg));
+    expect((await loadProject(dir)).warnings.filter((w) => w.includes('@me/app'))).toEqual([]);
+  });
+
+  it('still warns about a missing file: dependency in an npm project', async () => {
+    const dir = tempDir('npm/v3');
+    const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
+    pkg.dependencies = { ...pkg.dependencies, 'not-installed': 'file:../nope' };
+    writeFileSync(join(dir, 'package.json'), JSON.stringify(pkg));
+    expect((await loadProject(dir)).warnings).toContain('"not-installed" is in package.json but not in package-lock.json; run install');
+  });
+
   it('reports a malformed lockfile by name', async () => {
     const dir = tempDir('npm/v3');
     writeFileSync(join(dir, 'package-lock.json'), '{ not json');

@@ -66,8 +66,8 @@ export async function loadProject(dir: string): Promise<Project> {
   const present = new Set(parsed.packages.flatMap((p) => (p.alias ? [p.name, p.alias] : [p.name])));
   const own = await workspaceNames(dir, pkg.workspaces);
   for (const [name, spec] of [...Object.entries(manifest.prod), ...Object.entries(manifest.dev)]) {
-    // yarn v1 leaves workspace and local packages out of yarn.lock, so their absence is not a sign of a stale install.
-    if (present.has(name) || own.has(name) || LOCAL_SPEC.test(spec)) continue;
+    // yarn leaves workspace and linked packages out of yarn.lock, so their absence is not a sign of a stale install.
+    if (present.has(name) || own.has(name) || (chosen.manager === 'yarn' && LOCAL_SPEC.test(spec))) continue;
     warnings.push(`"${name}" is in package.json but not in ${chosen.file}; run install`);
   }
 
@@ -84,7 +84,10 @@ interface PackageJson {
 
 const LOCAL_SPEC = /^(workspace|link|file|portal):/;
 
-/** Names of the packages matched by package.json `workspaces` (array or `{ packages }` form; `dir` and `dir/*` patterns). */
+/**
+ * Names of the packages matched by package.json `workspaces` (array or `{ packages }` form).
+ * Understands `dir` and `dir/*` patterns; other globs fall back to the usual warning.
+ */
 async function workspaceNames(root: string, workspaces: unknown): Promise<Set<string>> {
   const patterns = Array.isArray(workspaces)
     ? workspaces
@@ -92,8 +95,10 @@ async function workspaceNames(root: string, workspaces: unknown): Promise<Set<st
       ? (workspaces as { packages: unknown[] }).packages
       : [];
   const dirs: string[] = [];
-  for (const pattern of patterns) {
-    if (typeof pattern !== 'string' || pattern.startsWith('!')) continue;
+  for (const raw of patterns) {
+    if (typeof raw !== 'string' || raw.startsWith('!')) continue;
+    // Normalise `packages\*`, `./packages/*/` and `packages/**` (one level deep) to `packages/*`.
+    const pattern = raw.replaceAll('\\', '/').replace(/^\.\//, '').replace(/\/+$/, '').replace(/\/\*\*$/, '/*');
     if (pattern.endsWith('/*')) {
       const base = join(root, pattern.slice(0, -2));
       const entries = await readdir(base, { withFileTypes: true }).catch(() => []);

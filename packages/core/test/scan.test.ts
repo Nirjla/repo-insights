@@ -75,3 +75,15 @@ describe('scan', () => {
     await expect(scan(dir, { fetch: down, ...fast })).rejects.toBeInstanceOf(HttpError);
   });
 });
+
+describe('scan with local directories', () => {
+  it('still lists file: and link: packages from outside the project as unchecked', async () => {
+    const { mkdtempSync, writeFileSync, copyFileSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const d = mkdtempSync(join(tmpdir(), 'node-checkup-'));
+    writeFileSync(join(d, 'package.json'), JSON.stringify({ name: 'root', dependencies: { foo: 'file:../foo' } }));
+    copyFileSync(join(FIXTURES, 'npm/file-dep.json'), join(d, 'package-lock.json'));
+    const report = await scan(d, { fetch: world(), outdated: false, ...fast });
+    expect(report.unchecked).toEqual([{ name: 'foo', version: '2.0.0', reason: 'not from the npm registry' }]);
+  });
+});

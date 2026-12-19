@@ -44,9 +44,13 @@ export async function fetchJson<T>(url: string, init: RequestInit, opts: HttpOpt
     if (res.ok) {
       try {
         return (await res.json()) as T;
-      } catch {
-        // A proxy or captive portal can answer 200 with an HTML page; treat it like a server error.
-        lastError = new HttpError(`${host} sent a response that is not valid JSON`, res.status);
+      } catch (err) {
+        // A proxy or captive portal can answer 200 with an HTML page, or the body can fail
+        // partway through; treat both like a server error and retry.
+        lastError =
+          err instanceof SyntaxError
+            ? new HttpError(`${host} sent a response that is not valid JSON`, res.status)
+            : new HttpError(`Could not read the response from ${host}: ${(err as Error).message}`);
         continue;
       }
     }

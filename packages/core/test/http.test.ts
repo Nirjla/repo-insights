@@ -44,6 +44,14 @@ describe('fetchJson with a broken body', () => {
     expect(err).toBeInstanceOf(HttpError);
     expect((err as Error).message).toBe('x.test sent a response that is not valid JSON');
   });
+
+  it('names a body that fails to download as a read failure, not bad JSON', async () => {
+    const body = new ReadableStream({ start(c) { c.error(new Error('socket hang up')); } });
+    const f = (async () => new Response(body, { status: 200 })) as typeof fetch;
+    const err = await fetchJson('https://x.test/a', {}, { fetch: f, retries: 0, ...fast }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(HttpError);
+    expect((err as Error).message).toBe('Could not read the response from x.test: socket hang up');
+  });
 });
 
 describe('limit', () => {
