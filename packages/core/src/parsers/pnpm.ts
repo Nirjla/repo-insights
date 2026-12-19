@@ -144,7 +144,18 @@ export function parsePnpmLockfile(text: string, manifest: ManifestDeps): ParsedL
   const prodRoots = [...rootsOf(importer.dependencies, false), ...rootsOf(importer.optionalDependencies, false)];
   const devRoots = rootsOf(importer.devDependencies, true);
   const direct = new Set([...prodRoots, ...devRoots]);
-  const devOnly = v9 ? markDev(nodes, prodRoots, devRoots) : null;
+
+  // Dev vs prod considers every workspace project, so a package used only by
+  // another workspace's devDependencies is still dev. Direct stays root-only.
+  const resolveAll = (deps: DepMap | undefined) =>
+    Object.entries(deps ?? {}).flatMap(([n, spec]) => {
+      const target = resolve(n, refOf(spec));
+      return target ? [target] : [];
+    });
+  const importers = Object.values(lock.importers ?? { '.': importer });
+  const allProd = importers.flatMap((i) => [...resolveAll(i.dependencies), ...resolveAll(i.optionalDependencies)]);
+  const allDev = importers.flatMap((i) => resolveAll(i.devDependencies));
+  const devOnly = v9 ? markDev(nodes, allProd, allDev) : null;
 
   const packages: ResolvedPackage[] = [...infos.entries()].map(([canonical, info]) => ({
     name: info.name,

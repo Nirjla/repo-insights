@@ -88,3 +88,49 @@ describe('parsePnpmLockfile v5', () => {
     expect(find(pkgs, 'vitest')).toMatchObject({ direct: true, dev: true });
   });
 });
+
+describe('parsePnpmLockfile v9 workspaces', () => {
+  const lock = [
+    "lockfileVersion: '9.0'",
+    'importers:',
+    '  .:',
+    '    devDependencies:',
+    '      vitest:',
+    '        specifier: ^3.0.0',
+    '        version: 3.2.7',
+    '  packages/cli:',
+    '    dependencies:',
+    '      semver:',
+    '        specifier: ^7.0.0',
+    '        version: 7.8.6',
+    '    devDependencies:',
+    '      tsup:',
+    '        specifier: ^8.0.0',
+    '        version: 8.5.1',
+    'packages:',
+    '  vitest@3.2.7:',
+    '    resolution: {integrity: sha512-a}',
+    '  semver@7.8.6:',
+    '    resolution: {integrity: sha512-b}',
+    '  tsup@8.5.1:',
+    '    resolution: {integrity: sha512-c}',
+    '  esbuild@0.27.7:',
+    '    resolution: {integrity: sha512-d}',
+    'snapshots:',
+    '  vitest@3.2.7: {}',
+    '  semver@7.8.6: {}',
+    '  tsup@8.5.1:',
+    '    dependencies:',
+    '      esbuild: 0.27.7',
+    '  esbuild@0.27.7: {}',
+    '',
+  ].join('\n');
+  const pkgs = parsePnpmLockfile(lock, { prod: {}, dev: { vitest: '^3.0.0' } }).packages;
+
+  it('classifies dev and prod across every workspace, not just the root', () => {
+    expect(find(pkgs, 'esbuild')).toMatchObject({ dev: true, direct: false });
+    expect(find(pkgs, 'tsup')).toMatchObject({ dev: true, direct: false });
+    expect(find(pkgs, 'semver')).toMatchObject({ dev: false, direct: false });
+    expect(find(pkgs, 'vitest')).toMatchObject({ dev: true, direct: true });
+  });
+});
