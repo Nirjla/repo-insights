@@ -1,7 +1,7 @@
 # Repo Insights: core scanner + CLI (design)
 
 Date: 2026-12-19
-Status: draft, awaiting approval
+Status: approved
 
 ## Intent
 
@@ -17,7 +17,7 @@ of problems.
 
 ## Goals
 
-- `npx <name>` in any npm, yarn or pnpm project prints a correct report: vulnerable
+- `npx node-checkup` in any npm, yarn or pnpm project prints a correct report: vulnerable
   packages with correct severities and fixed versions, outdated direct dependencies,
   and a health score with the reasons behind it.
 - `--json` output for scripts and CI, and a non-zero exit code when issues reach a
@@ -65,7 +65,7 @@ Chosen: 1 (picked by the user).
 ### Repo layout
 
 ```
-packages/core     scanner library (published, e.g. @scope/core or bundled into the CLI)
+packages/core     scanner library (bundled into the CLI for now; publishable later)
 packages/cli      the npx command
 legacy/           old server/ and client/, untouched, for reference
 docs/
@@ -126,7 +126,7 @@ package mark that package "unknown" and the report says so.
 ### CLI
 
 ```
-npx <name> [dir] [--json] [--prod] [--fail-on <critical|high|moderate|low>] [--no-outdated]
+npx node-checkup [dir] [--json] [--prod] [--fail-on <critical|high|moderate|low>] [--no-outdated]
 ```
 
 - Default output: summary line with score, then vulnerabilities grouped by severity
@@ -147,6 +147,7 @@ npx <name> [dir] [--json] [--prod] [--fail-on <critical|high|moderate|low>] [--n
 ## Decided by the user
 
 - Approach 1: CLI-first monorepo in the same repo.
+- Package name `node-checkup`.
 
 ## Left to the builder
 
@@ -155,8 +156,7 @@ npx <name> [dir] [--json] [--prod] [--fail-on <critical|high|moderate|low>] [--n
 - Exact score weights (within the rules above).
 - Terminal layout details.
 
-## Open
+## Name
 
-- npm package name. `repo-insights` is already taken on npm. Options: a scoped name
-  under the owner's npm account (e.g. `@<npm-user>/repo-insights`) or a free unscoped
-  name. Does not block building; needed before the first publish.
+npm package and command: `node-checkup` (free on npm as of 2026-12-19). Avoids
+"Node.js" in the name (OpenJS Foundation trademark). The GitHub repo keeps its name.
