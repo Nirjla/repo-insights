@@ -1,5 +1,5 @@
 import type { ManifestDeps, ParsedLockfile, ResolvedPackage } from '../types.js';
-import { parseNpmAlias, sourceOf, sourceOfResolved } from './source.js';
+import { localSource, parseNpmAlias, sourceOf, sourceOfResolved } from './source.js';
 
 interface V3Entry {
   name?: string;
@@ -35,13 +35,12 @@ function fromPackages(entries: Record<string, V3Entry>, isDirect: (name: string)
     const marker = path.lastIndexOf('node_modules/');
     if (marker === -1) {
       // A local directory: a workspace inside the project, or a file: dependency outside it.
-      const outside = path.startsWith('../') || path.startsWith('/') || /^[A-Za-z]:/.test(path);
       out.push({
         name: entry.name ?? path.split('/').pop()!,
         version: entry.version ?? '0.0.0',
         direct: false,
         dev: false,
-        source: outside ? 'file' : 'workspace',
+        source: localSource(path, 'file'),
       });
       continue;
     }

@@ -1,6 +1,7 @@
-import { parse as parseYaml } from 'yaml';
+import { parseAllDocuments } from 'yaml';
 import type { ManifestDeps, ParsedLockfile, ResolvedPackage, Source } from '../types.js';
 import { markDev } from './graph.js';
+import { localSource } from './source.js';
 
 type DepMap = Record<string, string | { version: string }>;
 
@@ -58,14 +59,14 @@ function stripPeers(s: string, v5: boolean): string {
 function sourceOfResolution(res: PnpmEntry['resolution']): Source {
   if (!res) return 'registry';
   if (res.type === 'git') return 'git';
-  if (res.directory) return 'file';
+  if (res.directory) return localSource(res.directory, 'file');
   if (res.tarball) return /codeload\.github\.com|github\.com|gitlab\.com|bitbucket\.org/.test(res.tarball) ? 'git' : 'other';
   return 'registry';
 }
 
 export function parsePnpmLockfile(text: string, manifest: ManifestDeps): ParsedLockfile {
   void manifest; // pnpm records direct deps in its importers, which are authoritative
-  const lock = (parseYaml(text.replace(/\r\n/g, '\n')) ?? {}) as PnpmLock & Importer;
+  const lock = projectDocument(text.replace(/\r\n/g, '\n')) as PnpmLock & Importer;
   const lockfileVersion = String(lock.lockfileVersion ?? '');
   const major = Number.parseFloat(lockfileVersion);
   const v5 = major < 6;
@@ -135,9 +136,7 @@ export function parsePnpmLockfile(text: string, manifest: ManifestDeps): ParsedL
       const ref = refOf(spec);
       if (ref.startsWith('link:')) {
         // link:packages/app is a workspace of this project; link:../other is a directory outside it.
-        const target = ref.slice('link:'.length);
-        const outside = target.startsWith('../') || target.startsWith('/') || /^[A-Za-z]:/.test(target);
-        workspaces.push({ name: n, version: ref, direct: true, dev, source: outside ? 'link' : 'workspace' });
+        workspaces.push({ name: n, version: ref, direct: true, dev, source: localSource(ref.slice('link:'.length), 'link') });
         return [];
       }
       const target = resolve(n, ref);
@@ -169,4 +168,20 @@ export function parsePnpmLockfile(text: string, manifest: ManifestDeps): ParsedL
     source: info.source,
   }));
   return { manager: 'pnpm', lockfileVersion, packages: [...packages, ...workspaces] };
+}
+
+/**
+ * pnpm 11+ writes two YAML documents: first one pinning pnpm itself (packageManagerDependencies /
+ * configDependencies), then the project's lockfile. Older pnpm writes only the second. Return that one.
+ */
+function projectDocument(text: string): Record<string, unknown> {
+  const docs = parseAllDocuments(text);
+  if (!Array.isArray(docs)) return {};
+  for (const doc of docs) if (doc.errors[0]) throw doc.errors[0];
+  const values = docs.map((d) => (d.toJS() ?? {}) as Record<string, unknown>);
+  const isPin = (v: Record<string, unknown>) =>
+    Object.values((v.importers ?? {}) as Record<string, Record<string, unknown>>).every((imp) =>
+      Object.keys(imp ?? {}).every((k) => k === 'configDependencies' || k === 'packageManagerDependencies'),
+    ) && v.importers !== undefined;
+  return values.filter((v) => !isPin(v)).at(-1) ?? values.at(-1) ?? {};
 }

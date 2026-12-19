@@ -26,7 +26,7 @@ Score breakdown
 - **Vulnerabilities** from [OSV](https://osv.dev), with the severity from the GitHub advisory (or computed from its CVSS score), the version that fixes it, and whether it comes from a dev or transitive dependency. If an advisory has no rating, it says `unknown` instead of guessing. That includes advisories rated only with CVSS v4, which node-checkup does not score yet. For `--fail-on`, `unknown` counts as `moderate`.
 - **Outdated** direct dependencies, with the update type (major, minor, patch) and the newest version your range allows.
 - **Deprecated** versions you have installed.
-- **Not checked**: git, file and link packages, and packages the npm registry doesn't have (for example private ones). Your own workspace packages are your code, so they are skipped.
+- **Not checked**: git packages, local folders and tarballs from outside the project, and packages the npm registry doesn't have (for example private ones). Your own workspace packages and local folders inside the project are your code, so they are skipped.
 
 ## Options
 
@@ -70,7 +70,7 @@ Every point lost is listed under "Score breakdown".
 
 - npm: `package-lock.json` v1, v2, v3 and `npm-shrinkwrap.json`
 - yarn: `yarn.lock` v1 and yarn 2+ (berry)
-- pnpm: `pnpm-lock.yaml` v5, v6 and v9
+- pnpm: `pnpm-lock.yaml` v5, v6 and v9, including the two-part lockfile pnpm 11 and newer write
 
 Without a lockfile, it estimates versions from `package.json` ranges and warns that transitive dependencies are not checked.
 
