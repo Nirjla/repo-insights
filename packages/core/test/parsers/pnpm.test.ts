@@ -141,3 +141,15 @@ describe('parsePnpmLockfile link: dependencies', () => {
     expect(find(packages, 'bar')).toMatchObject({ source: 'link' });
   });
 });
+
+describe('parsePnpmLockfile from pnpm 11+', () => {
+  // pnpm 11+ puts a small document pinning pnpm itself before the project's lockfile.
+  const env = "---\nlockfileVersion: '9.0'\n\nimporters:\n\n  .:\n    configDependencies: {}\n    packageManagerDependencies:\n      pnpm:\n        specifier: 12.29.0\n        version: 12.29.0\n\npackages:\n\n  pnpm@12.29.0:\n    resolution: {integrity: sha512-x}\n\nsnapshots:\n\n  pnpm@12.29.0: {}\n\n---\n";
+  const plain = parsePnpmLockfile(fixture('pnpm/v9/pnpm-lock.yaml'), manifestOf('pnpm/v9'));
+  const both = parsePnpmLockfile(env + fixture('pnpm/v9/pnpm-lock.yaml'), manifestOf('pnpm/v9'));
+
+  it('reads the project document and ignores the pnpm pin', () => {
+    expect(both.packages).toEqual(plain.packages);
+    expect(find(both.packages, 'pnpm')).toBeUndefined();
+  });
+});

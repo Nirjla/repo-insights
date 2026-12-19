@@ -2,7 +2,7 @@ import { createRequire } from 'node:module';
 import { parse as parseYaml } from 'yaml';
 import type { ManifestDeps, ParsedLockfile, ResolvedPackage, Source } from '../types.js';
 import { markDev } from './graph.js';
-import { parseNpmAlias, sourceOf, sourceOfResolved } from './source.js';
+import { localSource, parseNpmAlias, sourceOf, sourceOfResolved } from './source.js';
 
 // @yarnpkg/lockfile is a CJS bundle whose default export differs between loaders; require it directly.
 const lockfile = createRequire(import.meta.url)('@yarnpkg/lockfile') as typeof import('@yarnpkg/lockfile');
@@ -79,8 +79,10 @@ function berrySource(protocol: string): Source {
     return decodeURIComponent(protocol).includes('@npm:') ? 'registry' : 'other';
   }
   if (protocol.startsWith('workspace:')) return 'workspace';
-  if (protocol.startsWith('file:') || protocol.startsWith('portal:')) return 'file';
-  if (protocol.startsWith('link:')) return 'link';
+  // Paths are relative to the workspace that declares them; a '../' may still be inside the
+  // project, but listing it as unchecked is the safe side.
+  const local = /^(file|portal|link):(.*?)(::.*)?$/.exec(protocol);
+  if (local) return localSource(decodeURIComponent(local[2]!), local[1] === 'link' ? 'link' : 'file');
   if (protocol.startsWith('git') || /github\.com|gitlab\.com|bitbucket\.org/.test(protocol)) return 'git';
   return 'other';
 }

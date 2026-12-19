@@ -6,10 +6,31 @@ const GIT = /^(git\+|git:|github:|gitlab:|bitbucket:|gist:)/;
 export function sourceOf(spec: string | undefined): Source {
   if (!spec) return 'registry';
   if (GIT.test(spec)) return 'git';
-  if (spec.startsWith('file:')) return 'file';
-  if (spec.startsWith('link:')) return 'link';
+  if (spec.startsWith('file:')) return localSource(spec.slice('file:'.length), 'file');
+  if (spec.startsWith('link:')) return localSource(spec.slice('link:'.length), 'link');
   if (spec.startsWith('workspace:')) return 'workspace';
   return 'registry';
+}
+
+/**
+ * A local folder inside the project is the project's own code ('workspace'), which there is
+ * nothing to look up for. A folder outside it, or a packed tarball, is an external package.
+ */
+export function localSource(path: string, external: 'file' | 'link'): Source {
+  return isOutsideProject(path) || /\.(tgz|tar|tar\.gz)$/.test(path) ? external : 'workspace';
+}
+
+/** True when a path relative to the project root points outside it (or is absolute). */
+export function isOutsideProject(path: string): boolean {
+  const p = path.replaceAll('\\', '/');
+  if (p.startsWith('/') || p.startsWith('~') || /^[A-Za-z]:/.test(p)) return true;
+  let depth = 0;
+  for (const segment of p.split('/')) {
+    if (segment === '..') {
+      if (--depth < 0) return true;
+    } else if (segment && segment !== '.') depth++;
+  }
+  return false;
 }
 
 const GIT_HOSTS = new Set(['codeload.github.com', 'github.com', 'gitlab.com', 'bitbucket.org']);
