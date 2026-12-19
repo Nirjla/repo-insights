@@ -2,14 +2,25 @@
   "name": "node-checkup",
   "version": "0.1.0",
   "type": "module",
-  "bin": { "node-checkup": "dist/bin.js" },
-  "files": ["dist"],
-  "engines": { "node": ">=20" },
+  "bin": {
+    "node-checkup": "dist/bin.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "tsup"
   },
-  "dependencies": {},
+  "dependencies": {
+    "@yarnpkg/lockfile": "^1.1.0",
+    "picocolors": "^1.1.1",
+    "semver": "^7.8.6",
+    "yaml": "^2.9.1"
+  },
   "devDependencies": {
     "@node-checkup/core": "workspace:*",
     "tsup": "^8.3.0"
